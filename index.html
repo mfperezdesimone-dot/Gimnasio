@@ -401,6 +401,7 @@ nav.tabs button[aria-selected="true"] { color: var(--accent); background: var(--
     for (var i = 2; i < arguments.length; i++) {
       var c = arguments[i];
       if (c == null || c === false) continue;
+      if (Array.isArray(c)) { c.forEach(function (x) { e.append(x); }); continue; }
       e.append(c.nodeType ? c : document.createTextNode(c));
     }
     return e;
