@@ -254,7 +254,7 @@ nav.tabs button[aria-selected="true"] { color: var(--accent); background: var(--
       <details>
         <summary>La primera vez: crear el atajo</summary>
         <ol>
-          <li>En la app Atajos, tocá + y ponele de nombre <b>Mandar rutina</b>, igual que acá.</li>
+          <li>En la app Atajos, tocá + y ponele de nombre <b>Mandar Rutina</b>, igual que acá.</li>
           <li>Agregá la acción <b>Calcular</b>: Entrada del atajo × 3,2.</li>
           <li>Agregá la acción <b>Registrar entrenamiento</b>. Tipo: fuerza. Duración: Entrada del atajo, en minutos. Calorías: Resultado del cálculo, en kcal.</li>
           <li>Volvé acá y tocá Mandar a Fitness. Aceptá los permisos que pida.</li>
@@ -513,7 +513,7 @@ nav.tabs button[aria-selected="true"] { color: var(--accent); background: var(--
     var m = minsOf(s) || 1;
     $('fitMin').textContent = m + ' min';
     $('fitCal').textContent = 'unas ' + kcalOf(m) + ' kcal';
-    $('fitGo').href = 'shortcuts://run-shortcut?name=' + encodeURIComponent('Mandar rutina') + '&input=text&text=' + m;
+    $('fitGo').href = 'shortcuts://run-shortcut?name=' + encodeURIComponent('Mandar Rutina') + '&input=text&text=' + m;
     $('fitGo').textContent = s.sent ? 'Mandar de nuevo' : 'Mandar a Fitness';
     $('fitMsg').textContent = s.sent ? 'Ya lo mandaste hoy. Si lo mandás de nuevo, queda dos veces en Fitness.' : '';
   }
