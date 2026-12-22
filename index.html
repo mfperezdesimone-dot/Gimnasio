@@ -173,6 +173,16 @@ body.resting { padding-bottom: 190px; }
 .gain li { display: flex; justify-content: space-between; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 15px; }
 .gain li span:last-child { white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 600; }
 .gain li em { font-style: normal; color: var(--accent); }
+.fit-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; }
+.fit-row b { display: block; font: 700 28px/1.1 var(--f-display); font-variant-numeric: tabular-nums; }
+.fit-row small { color: var(--muted); font-size: 14px; }
+.fit-row button { min-width: 48px; height: 46px; border: 0; border-radius: 14px; background: var(--bg); font-weight: 600; margin-left: 6px; }
+.fit-go { display: grid; place-items: center; min-height: 52px; margin-top: 14px; border-radius: 16px; background: var(--accent); color: var(--accent-ink); font-weight: 700; text-decoration: none; }
+.fit-go:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.panel details { margin-top: 12px; }
+.panel summary { font-weight: 600; font-size: 15px; cursor: pointer; min-height: 32px; }
+.panel ol { margin: 6px 0 0; padding-left: 22px; font-size: 15px; }
+.panel ol li + li { margin-top: 6px; }
 .h-sec { font-size: 19px; margin: 24px 2px 0; }
 .bk-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .bk-btns button { border: 1.5px solid var(--line); background: var(--bg); border-radius: 14px; min-height: 46px; padding: 0 16px; font-weight: 600; }
@@ -232,6 +242,25 @@ nav.tabs button[aria-selected="true"] { color: var(--accent); background: var(--
       </div>
     </div>
     <div id="plan" class="loading"></div>
+    <section class="panel" id="fit" hidden>
+      <h2>¿Terminaste?</h2>
+      <p>Mandá el entrenamiento a Fitness.</p>
+      <div class="fit-row">
+        <div><b id="fitMin"></b><small id="fitCal"></small></div>
+        <div><button type="button" id="fitLess" aria-label="5 minutos menos">−5</button><button type="button" id="fitMore" aria-label="5 minutos más">+5</button></div>
+      </div>
+      <a class="fit-go" id="fitGo" href="#">Mandar a Fitness</a>
+      <p id="fitMsg" role="status"></p>
+      <details>
+        <summary>La primera vez: crear el atajo</summary>
+        <ol>
+          <li>En la app Atajos, tocá + y ponele de nombre <b>Mandar rutina</b>, igual que acá.</li>
+          <li>Agregá la acción <b>Calcular</b>: Entrada del atajo × 3,2.</li>
+          <li>Agregá la acción <b>Registrar entrenamiento</b>. Tipo: fuerza. Duración: Entrada del atajo, en minutos. Calorías: Resultado del cálculo, en kcal.</li>
+          <li>Volvé acá y tocá Mandar a Fitness. Aceptá los permisos que pida.</li>
+        </ol>
+      </details>
+    </section>
     <details class="tip">
       <summary>Cómo ajustar el peso</summary>
       <ul>
@@ -410,7 +439,7 @@ nav.tabs button[aria-selected="true"] { color: var(--accent); background: var(--
 
   function ensureSession() {
     var sid = sidOf(state.day), s = state.sessions[sid];
-    if (!s) { s = state.sessions[sid] = { date: todayStr(), day: state.day, mode: state.mode, done: {}, weights: {}, ts: Date.now() }; }
+    if (!s) { s = state.sessions[sid] = { date: todayStr(), day: state.day, mode: state.mode, done: {}, weights: {}, ts: Date.now(), start: startedAt[sid] || Date.now() }; }
     s.mode = state.mode;
     plan(state.day, state.mode).forEach(function (sec) {
       sec.items.forEach(function (it) { if (it.ex.w != null) s.weights[it.ex.id] = weightOf(it.ex); });
@@ -442,6 +471,7 @@ nav.tabs button[aria-selected="true"] { color: var(--accent); background: var(--
         }
       });
     });
+    renderFit();
     allDone = total > 0 && done === total;
     var pct = total ? done / total : 0;
     $('ring').style.strokeDashoffset = String(CIRC * (1 - pct));
@@ -454,6 +484,7 @@ nav.tabs button[aria-selected="true"] { color: var(--accent); background: var(--
     var arr = (s.done[ex.id] || []).slice(), at = arr.indexOf(i);
     if (at >= 0) arr.splice(at, 1); else arr.push(i);
     s.done[ex.id] = arr;
+    if (at < 0) s.end = Date.now();
     btn.setAttribute('aria-pressed', at < 0 ? 'true' : 'false');
     updateProgress();
     saveSession(sid);
@@ -467,6 +498,33 @@ nav.tabs button[aria-selected="true"] { color: var(--accent); background: var(--
     if (s) { s.weights[ex.id] = v; saveSession(sidOf(state.day)); }
     saveWeights();
   }
+  // ---------- Duración, calorías y Fitness ----------
+  var KCAL_MIN = 3.2, startedAt = {};
+  var CAN_FIT = /github\.io$|^localhost$/.test(location.hostname);
+  function minsOf(s) {
+    if (s.min > 0) return +s.min;
+    return s.start && s.end ? Math.min(180, Math.max(1, Math.round((s.end - s.start) / 60000))) : 0;
+  }
+  function kcalOf(m) { return Math.round(m * KCAL_MIN); }
+  function renderFit() {
+    var s = state.sessions[sidOf(state.day)], on = CAN_FIT && s && Object.keys(s.done).some(function (k) { return s.done[k].length; });
+    $('fit').hidden = !on;
+    if (!on) return;
+    var m = minsOf(s) || 1;
+    $('fitMin').textContent = m + ' min';
+    $('fitCal').textContent = 'unas ' + kcalOf(m) + ' kcal';
+    $('fitGo').href = 'shortcuts://run-shortcut?name=' + encodeURIComponent('Mandar rutina') + '&input=text&text=' + m;
+    $('fitGo').textContent = s.sent ? 'Mandar de nuevo' : 'Mandar a Fitness';
+    $('fitMsg').textContent = s.sent ? 'Ya lo mandaste hoy. Si lo mandás de nuevo, queda dos veces en Fitness.' : '';
+  }
+  function adjMin(d) {
+    var sid = sidOf(state.day), s = state.sessions[sid];
+    if (!s) return;
+    var m = minsOf(s) || 1;
+    s.min = Math.min(180, Math.max(5, d > 0 ? Math.floor(m / 5) * 5 + 5 : Math.ceil(m / 5) * 5 - 5));
+    renderFit(); saveSession(sid);
+  }
+
   // ---------- Última vez y sugerencia de subir ----------
   function pastOf(ex) {
     var td = todayStr();
@@ -598,6 +656,7 @@ nav.tabs button[aria-selected="true"] { color: var(--accent); background: var(--
     function start() {
       if (active && active !== api) active.pause();
       active = api;
+      if (!startedAt[sidOf(state.day)]) startedAt[sidOf(state.day)] = Date.now();
       stopRest(); unlockAudio();
       if (st.rem <= 0) st.rem = secs() * 1000;
       st.endAt = Date.now() + st.rem;
@@ -691,6 +750,8 @@ nav.tabs button[aria-selected="true"] { color: var(--accent); background: var(--
   function renderWeek(list) {
     var by = {}, now = new Date(), mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (now.getDay() + 6) % 7);
     list.forEach(function (s) { (by[s.date] = by[s.date] || []).push(s.day); });
+    var wkMin = 0, monS = dstr(mon);
+    list.forEach(function (s) { if (s.date >= monS) wkMin += minsOf(s); });
     var box = $('wk'), n = 0, td = todayStr();
     box.textContent = '';
     ['L', 'M', 'X', 'J', 'V', 'S', 'D'].forEach(function (l) { box.append(h('i', {}, l)); });
@@ -702,6 +763,7 @@ nav.tabs button[aria-selected="true"] { color: var(--accent); background: var(--
     }
     $('wkText').textContent = n >= 3 ? n + ' entrenamientos. Semana cumplida.' : n === 0 ? 'Todavía ninguno. La idea son 3 o 4 por semana.' :
       n + (n === 1 ? ' entrenamiento.' : ' entrenamientos.') + (n === 2 ? ' Te falta 1 para llegar a 3.' : ' Te faltan 2 para llegar a 3.');
+    if (wkMin) $('wkText').textContent += ' Llevás ' + (wkMin >= 60 ? Math.floor(wkMin / 60) + ' h ' + (wkMin % 60 ? wkMin % 60 + ' min' : '') : wkMin + ' min').trim() + ' y unas ' + kcalOf(wkMin) + ' kcal.';
   }
   function renderGain(list) {
     var ul = $('gain'), any = false;
@@ -749,6 +811,7 @@ nav.tabs button[aria-selected="true"] { color: var(--accent); background: var(--
         h('div', { class: 'hs-top' },
           h('b', {}, dt.toLocaleDateString('es-AR', { weekday: 'short', day: 'numeric', month: 'short' })),
           h('span', {}, 'Día ' + s.day + ' · ' + (s.mode || 60) + ' min · ' + done + '/' + total)),
+        minsOf(s) ? h('p', { class: 'last' }, 'Duró ' + minsOf(s) + ' min, unas ' + kcalOf(minsOf(s)) + ' kcal') : null,
         h('ul', {}, rows)));
     });
   }
@@ -772,6 +835,14 @@ nav.tabs button[aria-selected="true"] { color: var(--accent); background: var(--
   $('restLess').addEventListener('click', function () { adjRest(-15); });
   $('restMore').addEventListener('click', function () { adjRest(15); });
   $('restSkip').addEventListener('click', stopRest);
+  $('fitLess').addEventListener('click', function () { adjMin(-5); });
+  $('fitMore').addEventListener('click', function () { adjMin(5); });
+  $('fitGo').addEventListener('click', function () {
+    var sid = sidOf(state.day), s = state.sessions[sid];
+    if (!s) return;
+    s.min = minsOf(s) || 1; s.sent = Date.now(); saveSession(sid);
+    setTimeout(renderFit, 800);
+  });
 
   // ---------- Copia de seguridad ----------
   $('bkCopy').addEventListener('click', function () {
