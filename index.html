@@ -107,6 +107,17 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline: 3px 
 .g-warm { color: var(--g-warm); background: var(--g-warm-bg); }
 .check { width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); display: none; place-items: center; font-size: 15px; font-weight: 700; }
 .ex.complete .check { display: grid; }
+.ex-side { display: flex; align-items: center; gap: 8px; }
+.swapb { border: 0; background: none; color: var(--accent); font-weight: 600; font-size: 14px; min-height: 44px; padding: 0 6px; margin: -8px -4px -8px 0; }
+.ex.complete .swapb { display: none; }
+.instead { margin: 2px 0 0; font-size: 14px; color: var(--accent); }
+.swap { margin-top: 10px; display: grid; gap: 8px; }
+.swap p { margin: 0; font-size: 14px; color: var(--muted); }
+.opt { text-align: left; border: 1.5px solid var(--line); background: var(--bg); border-radius: 14px; padding: 10px 14px; min-height: 52px; display: flex; flex-direction: column; gap: 1px; }
+.opt b { font-size: 16px; font-weight: 600; }
+.opt small { font-size: 13px; color: var(--muted); }
+.always { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 15px; }
+.always input { width: 22px; height: 22px; accent-color: var(--accent); }
 .ex-name { width: 100%; text-align: left; border: 0; background: none; padding: 8px 0 2px; display: flex; flex-direction: column; gap: 2px; }
 .ex-name b { font-family: var(--f-display); font-size: 21px; font-weight: 700; line-height: 1.15; letter-spacing: -0.01em; }
 .ex-name span { font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -267,6 +278,7 @@ nav.tabs button[aria-selected="true"] { color: var(--accent); background: var(--
         <li>El peso justo te deja terminar la serie con 2 o 3 repeticiones de reserva.</li>
         <li>Si completás todas las series y repeticiones con facilidad dos entrenamientos seguidos, subí 1 o 2 kg en mancuernas, o 2,5 a 5 kg en máquinas.</li>
         <li>Al tildar una serie arranca el descanso solo. Si lo cambiás con −15 o +15, queda así para la próxima.</li>
+        <li>Si no podés hacer un ejercicio, tocá Cambiar y elegí otro que trabaje lo mismo.</li>
         <li>La primera semana es para encontrar los pesos. No busques el límite.</li>
         <li>En máquinas, guiate por la sensación más que por el número: cada gimnasio pesa distinto.</li>
       </ul>
@@ -319,7 +331,7 @@ nav.tabs button[aria-selected="true"] { color: var(--accent); background: var(--
 (function () {
   // ---------- Datos de la rutina ----------
   var EX = {
-    warm: { id: 'warm', noRest: true, name: 'Bici o elíptica suave + movilidad', sets: 1, reps: '5 min', reps40: '3 min', in40: true, timer: { kind: 'count', secs: 300, secs40: 180, adj: 30 },
+    warm: { id: 'warm', noRest: true, name: 'Bici o elíptica suave + movilidad', sets: 1, reps: '5 min', in40: true, timer: { kind: 'count', secs: 300, adj: 30 },
       desc: 'Subí la temperatura del cuerpo con 3 min de bici o elíptica suave y hacé círculos de cadera y hombros 2 min para llegar suelta a los ejercicios.' },
     sq: { id: 'sq', name: 'Sentadilla goblet', sets: 3, reps: '12–15', in40: true, w: 7, step: 1, wnote: 'Mancuerna al pecho',
       desc: 'Pies al ancho de hombros, mancuerna al pecho. Bajá con la espalda recta hasta que los muslos queden paralelos al piso y subí empujando con los talones. Las últimas 2 o 3 repeticiones tienen que costar pero salir bien.' },
@@ -361,22 +373,76 @@ nav.tabs button[aria-selected="true"] { color: var(--accent); background: var(--
       ['Core', ['plank', 'plankt', 'legs', 'bike']], ['Resistencia', ['hiit']] ] }
   };
 
-  function plan(day, mode) {
+  // ---------- Alternativas para cambiar un ejercicio ----------
+  var ALTS = {"sq": ["extq", "sqsumo", "sqbox"], "ht": ["bridge", "bridge1", "pullt"], "rdl": ["curlf", "hyper", "curlball"], "pr": ["sqh", "wall"], "ab": ["abband", "abside", "abcable"], "press": ["pressm", "lat", "push"], "row": ["rowm", "pulld", "rowband"], "curl": ["hammer", "curlc", "curlb"], "tri": ["tridb", "tribk", "dips"], "sqh": ["sq", "sqsumo", "extq"], "plank": ["plankk", "deadbug"], "plankt": ["sidep", "birdd", "pallof"], "legs": ["revc", "kneeb", "heels"], "bike": ["crunch", "russ", "crunchc"], "hiit": ["incl"]};
+  EX.extq = {"id": "extq", "name": "Extensión de cuádriceps", "sets": 3, "reps": "12–15", "desc": "Sentada en la máquina, con el rodillo apoyado arriba del empeine. Estirá las piernas, pausa de 1 segundo arriba y bajá lento, sin dejar caer el peso.", "w": 15, "step": 2.5, "wnote": "Peso en la máquina"};
+  EX.sqsumo = {"id": "sqsumo", "name": "Sentadilla sumo", "sets": 3, "reps": "12–15", "desc": "Pies bien abiertos y puntas hacia afuera, con la mancuerna colgando entre las piernas. Bajá derecha con las rodillas en la dirección de los pies y subí apretando los glúteos.", "w": 8, "step": 1, "wnote": "Una mancuerna o kettlebell"};
+  EX.sqbox = {"id": "sqbox", "name": "Sentadilla a un banco", "sets": 3, "reps": "12–15", "desc": "Parada delante de un banco, bajá despacio hasta rozarlo con la cola y subí sin sentarte del todo. Podés sumar una mancuerna al pecho.", "w": 4, "step": 1, "wnote": "Al pecho. En 0 es peso corporal"};
+  EX.bridge = {"id": "bridge", "name": "Puente de glúteos en el piso", "sets": 3, "reps": "15", "desc": "Acostada boca arriba, pies apoyados y una mancuerna sobre la cadera. Subí la cadera apretando los glúteos, pausa de 1 segundo y bajá controlado.", "w": 8, "step": 1, "wnote": "Mancuerna sobre la cadera"};
+  EX.bridge1 = {"id": "bridge1", "name": "Puente a una pierna", "sets": 3, "reps": "10 por pierna", "desc": "Acostada boca arriba, un pie apoyado y la otra pierna estirada. Subí la cadera sin que se incline hacia un lado. No necesitás máquina ni peso."};
+  EX.pullt = {"id": "pullt", "name": "Tirón de cadera en polea", "sets": 3, "reps": "12–15", "desc": "De espaldas a la polea baja, con la soga entre las piernas. Llevá la cadera hacia atrás con la espalda recta y volvé apretando los glúteos. El movimiento sale de la cadera, no de los brazos.", "w": 10, "step": 2.5, "wnote": "Peso en la polea"};
+  EX.curlf = {"id": "curlf", "name": "Curl femoral en máquina", "sets": 3, "reps": "12", "desc": "Acostada o sentada según la máquina, flexioná las rodillas llevando el rodillo hacia la cola y volvé lento. Trabaja la parte de atrás del muslo.", "w": 12.5, "step": 2.5, "wnote": "Peso en la máquina"};
+  EX.hyper = {"id": "hyper", "name": "Extensión en banco a 45°", "sets": 3, "reps": "12", "desc": "Con la cadera apoyada en el banco, bajá el torso con la espalda recta y subí apretando los glúteos, hasta quedar en línea. No te arquees hacia atrás.", "w": 0, "step": 1, "wnote": "Al pecho. En 0 es peso corporal"};
+  EX.curlball = {"id": "curlball", "name": "Curl femoral con pelota", "sets": 3, "reps": "12", "desc": "Acostada boca arriba, talones sobre una pelota grande y cadera arriba. Acercá la pelota con los talones y volvé lento, sin bajar la cadera."};
+  EX.wall = {"id": "wall", "name": "Sentadilla contra la pared", "sets": 3, "reps": "30–45 seg", "desc": "Espalda apoyada en la pared y rodillas a 90°, como sentada en una silla. Aguantá quieta y respirá.", "timer": {"kind": "count", "secs": 40, "adj": 5}};
+  EX.abband = {"id": "abband", "name": "Abducción con banda", "sets": 3, "reps": "15–20", "desc": "Sentada en un banco con una banda arriba de las rodillas. Abrí las rodillas contra la banda, pausa de 1 segundo y volvé lento."};
+  EX.abside = {"id": "abside", "name": "Elevación de pierna de costado", "sets": 3, "reps": "15 por pierna", "desc": "Acostada de lado, con la pierna de abajo flexionada. Subí la de arriba estirada, con el pie mirando hacia adelante, y bajá lento."};
+  EX.abcable = {"id": "abcable", "name": "Abducción de pie en polea", "sets": 3, "reps": "12 por pierna", "desc": "Con la tobillera en la polea baja, de costado a la máquina. Llevá la pierna hacia afuera sin inclinar el cuerpo y volvé lento.", "w": 2.5, "step": 2.5, "wnote": "Peso en la polea"};
+  EX.pressm = {"id": "pressm", "name": "Press de hombros en máquina", "sets": 3, "reps": "10–12", "desc": "Sentada con la espalda apoyada, empujá las manijas hacia arriba sin bloquear los codos y bajá controlado.", "w": 7.5, "step": 2.5, "wnote": "Peso en la máquina"};
+  EX.lat = {"id": "lat", "name": "Elevaciones laterales", "sets": 3, "reps": "12", "desc": "De pie con una mancuerna en cada mano, subí los brazos hacia los costados hasta la altura de los hombros, con los codos apenas flexionados. Bajá lento.", "w": 2, "step": 1, "wnote": "Por mano"};
+  EX.push = {"id": "push", "name": "Flexiones con manos en un banco", "sets": 3, "reps": "8–12", "desc": "Manos en un banco y cuerpo recto. Bajá el pecho hacia el banco y empujá. Cuanto más alto el apoyo, más fácil."};
+  EX.rowm = {"id": "rowm", "name": "Remo sentado en máquina", "sets": 3, "reps": "10–12", "desc": "Sentada con el pecho abierto, llevá las manijas hacia la cintura juntando los omóplatos y volvé lento.", "w": 15, "step": 2.5, "wnote": "Peso en la máquina"};
+  EX.pulld = {"id": "pulld", "name": "Jalón al pecho", "sets": 3, "reps": "10–12", "desc": "Sentada en la polea alta, llevá la barra hacia la parte de arriba del pecho, con los codos hacia abajo. No la lleves detrás de la nuca.", "w": 15, "step": 2.5, "wnote": "Peso en la polea"};
+  EX.rowband = {"id": "rowband", "name": "Remo con banda", "sets": 3, "reps": "12–15", "desc": "Enganchá la banda en algo firme a la altura del pecho. Tirá hacia la cintura juntando los omóplatos y volvé lento."};
+  EX.hammer = {"id": "hammer", "name": "Curl martillo", "sets": 3, "reps": "12", "desc": "Como el curl, pero con las palmas mirándose entre sí. Codos pegados al cuerpo y bajá lento.", "w": 4, "step": 1, "wnote": "Por mano"};
+  EX.curlc = {"id": "curlc", "name": "Curl de bíceps en polea", "sets": 3, "reps": "12", "desc": "De pie frente a la polea baja, codos pegados al cuerpo. Subí la barra flexionando los codos y bajá lento.", "w": 7.5, "step": 2.5, "wnote": "Peso en la polea"};
+  EX.curlb = {"id": "curlb", "name": "Curl de bíceps con banda", "sets": 3, "reps": "15", "desc": "Pisá la banda y subí las manos flexionando los codos, sin balancearte."};
+  EX.tridb = {"id": "tridb", "name": "Tríceps con mancuerna sobre la cabeza", "sets": 3, "reps": "12", "desc": "Sentada, sostené una mancuerna con las dos manos sobre la cabeza. Bajala por detrás flexionando los codos y estirá. Codos apuntando hacia adelante.", "w": 4, "step": 1, "wnote": "Una mancuerna, con las dos manos"};
+  EX.tribk = {"id": "tribk", "name": "Extensión de tríceps hacia atrás", "sets": 3, "reps": "12 por brazo", "desc": "Inclinada hacia adelante, con una mano en un banco. Codo pegado al cuerpo: estirá el brazo hacia atrás y volvé lento.", "w": 2, "step": 1, "wnote": "Por mano"};
+  EX.dips = {"id": "dips", "name": "Fondos en banco", "sets": 3, "reps": "8–12", "desc": "Manos en el borde de un banco y rodillas flexionadas. Bajá flexionando los codos hacia atrás y empujá. Si te molesta el hombro, elegí otro."};
+  EX.plankk = {"id": "plankk", "name": "Plancha con rodillas apoyadas", "sets": 3, "reps": "30–45 seg", "desc": "Antebrazos y rodillas apoyados, cuerpo recto de la cabeza a las rodillas, abdomen y glúteos apretados.", "timer": {"kind": "count", "secs": 40, "adj": 5}};
+  EX.deadbug = {"id": "deadbug", "name": "Brazo y pierna contrarios, boca arriba", "sets": 3, "reps": "10 por lado", "desc": "Boca arriba, brazos al techo y rodillas a 90°. Bajá un brazo y la pierna contraria sin despegar la cintura del piso. Volvé y cambiá."};
+  EX.sidep = {"id": "sidep", "name": "Plancha lateral", "sets": 3, "reps": "20–30 seg por lado", "desc": "Apoyada en un antebrazo, de costado, con la cadera arriba y el cuerpo en línea. Hacé los dos lados y tildá la serie. Más fácil: con las rodillas apoyadas."};
+  EX.birdd = {"id": "birdd", "name": "Brazo y pierna contrarios, en cuatro apoyos", "sets": 3, "reps": "10 por lado", "desc": "En cuatro apoyos, estirá un brazo y la pierna contraria sin mover la cadera. Pausa de 1 segundo y cambiá."};
+  EX.pallof = {"id": "pallof", "name": "Press anti rotación en polea", "sets": 3, "reps": "10 por lado", "desc": "De costado a la polea, a la altura del pecho. Estirá los brazos hacia adelante sin dejar que el peso te gire y volvé.", "w": 5, "step": 2.5, "wnote": "Peso en la polea"};
+  EX.revc = {"id": "revc", "name": "Abdominal invertido", "sets": 3, "reps": "12", "desc": "Acostada boca arriba con las rodillas flexionadas. Llevá las rodillas hacia el pecho despegando apenas la cola del piso y bajá lento."};
+  EX.kneeb = {"id": "kneeb", "name": "Rodillas al pecho en banco", "sets": 3, "reps": "12", "desc": "Sentada en el borde de un banco, agarrada con las manos. Llevá las rodillas al pecho y estirá las piernas sin apoyar los pies."};
+  EX.heels = {"id": "heels", "name": "Talones al piso, alternados", "sets": 3, "reps": "10 por lado", "desc": "Boca arriba con las rodillas a 90°. Bajá un talón hasta rozar el piso sin despegar la cintura, volvé y cambiá."};
+  EX.crunch = {"id": "crunch", "name": "Abdominal corto", "sets": 3, "reps": "15", "desc": "Boca arriba con las rodillas flexionadas. Despegá los hombros llevando las costillas hacia la cadera, sin tirar del cuello."};
+  EX.russ = {"id": "russ", "name": "Giros con torso inclinado", "sets": 3, "reps": "20", "desc": "Sentada con el torso apenas hacia atrás, girá de un lado al otro con el abdomen firme. Podés sostener una mancuerna.", "w": 0, "step": 1, "wnote": "En 0 es sin peso"};
+  EX.crunchc = {"id": "crunchc", "name": "Abdominal en polea", "sets": 3, "reps": "12", "desc": "De rodillas frente a la polea alta, con la soga al lado de la cabeza. Llevá las costillas hacia la cadera, sin tirar con los brazos.", "w": 10, "step": 2.5, "wnote": "Peso en la polea"};
+  EX.incl = {"id": "incl", "name": "Caminata con inclinación", "sets": 1, "reps": "10 min", "desc": "En la cinta, inclinación de 6 a 10 % y paso rápido, sin correr. Te tiene que costar hablar de corrido. Si no te agarrás de la baranda, trabaja más.", "own": true, "noRest": true, "reps40": "6 min", "timer": {"kind": "count", "secs": 600, "secs40": 360, "adj": 60}};
+
+  // Cambios que valen: los guardados en ese entrenamiento y, si es el de hoy, también los fijos
+  function pickedId(slot, sess, live) {
+    var id = sess && sess.swap && sess.swap[slot];
+    if (!id && live) id = state.swaps[slot];
+    return id && (ALTS[slot] || []).indexOf(id) >= 0 ? id : slot;
+  }
+  function plan(day, mode, sess, live) {
     var out = [];
     DAYS[day].sections.forEach(function (s) {
       var items = [];
-      s[1].forEach(function (id) {
-        var e = EX[id];
-        if (mode === 40 && !e.in40) return;
-        items.push({ ex: e, sets: (mode === 40 && e.sets40) || e.sets, reps: (mode === 40 && e.reps40) || e.reps });
+      s[1].forEach(function (slot) {
+        var base = EX[slot], id = pickedId(slot, sess, live), e = EX[id];
+        if (mode === 40 && !base.in40) return;
+        var src = e.own ? e : base, sets = (mode === 40 && src.sets40) || src.sets, prev = [], used = 0;
+        // series ya hechas con otro ejercicio antes de cambiarlo
+        if (sess && sess.done) [slot].concat(ALTS[slot] || []).forEach(function (v) {
+          var n = v === id ? 0 : (sess.done[v] || []).length;
+          if (n) { prev.push({ ex: EX[v], n: n }); used += n; }
+        });
+        if (!e.own && !base.noRest) sets = Math.max(1, sets - used);
+        items.push({ slot: slot, ex: e, sets: sets, reps: (mode === 40 && e.reps40) || e.reps, prev: prev, used: used });
       });
       if (items.length) out.push({ title: s[0], items: items });
     });
     return out;
   }
+  function planNow() { return plan(state.day, state.mode, state.sessions[sidOf(state.day)], true); }
 
   // ---------- Estado ----------
-  var state = { day: 'A', mode: 60, weights: {}, tsecs: {}, sessions: {}, ready: false };
+  var state = { day: 'A', mode: 60, weights: {}, tsecs: {}, swaps: {}, sessions: {}, ready: false };
   var MIRROR = 'rutina-gym-v1';
   var dbCol = null;            // colección privada de esta persona
   var timers = {}, chains = {};
@@ -386,6 +452,43 @@ nav.tabs button[aria-selected="true"] { color: var(--accent); background: var(--
     pr: ['Piernas', 'lower'], ab: ['Glúteos', 'lower'], sqh: ['Piernas', 'lower'], press: ['Hombros', 'upper'], row: ['Espalda', 'upper'],
     curl: ['Bíceps', 'upper'], tri: ['Tríceps', 'upper'], plank: ['Core', 'core'], plankt: ['Core', 'core'], legs: ['Core', 'core'],
     bike: ['Core', 'core'], hiit: ['Resistencia', 'cardio'] };
+  TAG.extq = ["Piernas", "lower"];
+  TAG.sqsumo = ["Piernas y glúteos", "lower"];
+  TAG.sqbox = ["Piernas", "lower"];
+  TAG.bridge = ["Glúteos", "lower"];
+  TAG.bridge1 = ["Glúteos", "lower"];
+  TAG.pullt = ["Glúteos", "lower"];
+  TAG.curlf = ["Piernas", "lower"];
+  TAG.hyper = ["Piernas y glúteos", "lower"];
+  TAG.curlball = ["Piernas", "lower"];
+  TAG.wall = ["Piernas", "lower"];
+  TAG.abband = ["Glúteos", "lower"];
+  TAG.abside = ["Glúteos", "lower"];
+  TAG.abcable = ["Glúteos", "lower"];
+  TAG.pressm = ["Hombros", "upper"];
+  TAG.lat = ["Hombros", "upper"];
+  TAG.push = ["Hombros y pecho", "upper"];
+  TAG.rowm = ["Espalda", "upper"];
+  TAG.pulld = ["Espalda", "upper"];
+  TAG.rowband = ["Espalda", "upper"];
+  TAG.hammer = ["Bíceps", "upper"];
+  TAG.curlc = ["Bíceps", "upper"];
+  TAG.curlb = ["Bíceps", "upper"];
+  TAG.tridb = ["Tríceps", "upper"];
+  TAG.tribk = ["Tríceps", "upper"];
+  TAG.dips = ["Tríceps", "upper"];
+  TAG.plankk = ["Core", "core"];
+  TAG.deadbug = ["Core", "core"];
+  TAG.sidep = ["Core", "core"];
+  TAG.birdd = ["Core", "core"];
+  TAG.pallof = ["Core", "core"];
+  TAG.revc = ["Core", "core"];
+  TAG.kneeb = ["Core", "core"];
+  TAG.heels = ["Core", "core"];
+  TAG.crunch = ["Core", "core"];
+  TAG.russ = ["Core", "core"];
+  TAG.crunchc = ["Core", "core"];
+  TAG.incl = ["Resistencia", "cardio"];
   var $ = function (id) { return document.getElementById(id); };
 
   function h(tag, a) {
@@ -416,7 +519,7 @@ nav.tabs button[aria-selected="true"] { color: var(--accent); background: var(--
 
   // ---------- Guardado ----------
   function mirror() {
-    try { localStorage.setItem(MIRROR, JSON.stringify({ weights: state.weights, tsecs: state.tsecs, sessions: state.sessions })); } catch (e) {}
+    try { localStorage.setItem(MIRROR, JSON.stringify({ weights: state.weights, tsecs: state.tsecs, swaps: state.swaps, sessions: state.sessions })); } catch (e) {}
   }
   function readMirror() {
     try { return JSON.parse(localStorage.getItem(MIRROR) || 'null'); } catch (e) { return null; }
@@ -435,15 +538,18 @@ nav.tabs button[aria-selected="true"] { color: var(--accent); background: var(--
         .catch(function () { setStatus('No se pudo guardar. Probá de nuevo.'); });
     }, 600);
   }
-  function saveWeights() { scheduleSave('weights', function () { return { w: state.weights, t: state.tsecs }; }); }
+  function saveWeights() { scheduleSave('weights', function () { return { w: state.weights, t: state.tsecs, s: state.swaps }; }); }
   function saveSession(sid) { scheduleSave(sid, function () { return state.sessions[sid]; }); }
 
   function ensureSession() {
     var sid = sidOf(state.day), s = state.sessions[sid];
     if (!s) { s = state.sessions[sid] = { date: todayStr(), day: state.day, mode: state.mode, done: {}, weights: {}, ts: Date.now(), start: startedAt[sid] || Date.now() }; }
     s.mode = state.mode;
-    plan(state.day, state.mode).forEach(function (sec) {
-      sec.items.forEach(function (it) { if (it.ex.w != null) s.weights[it.ex.id] = weightOf(it.ex); });
+    planNow().forEach(function (sec) {
+      sec.items.forEach(function (it) {
+        if (it.ex.w != null) s.weights[it.ex.id] = weightOf(it.ex);
+        if (it.ex.id !== it.slot) { s.swap = s.swap || {}; s.swap[it.slot] = it.ex.id; }
+      });
     });
     return sid;
   }
@@ -456,9 +562,9 @@ nav.tabs button[aria-selected="true"] { color: var(--accent); background: var(--
   function updateProgress() {
     var total = 0, done = 0, nextFound = false, ses = state.sessions[sidOf(state.day)];
     var begun = !!ses && Object.keys(ses.done).some(function (k) { return k !== 'warm' && ses.done[k].length; });
-    plan(state.day, state.mode).forEach(function (sec) {
+    planNow().forEach(function (sec) {
       sec.items.forEach(function (it) {
-        total += it.sets;
+        total += it.sets + it.used; done += it.used;
         var d = doneOf(it.ex.id).filter(function (i) { return i < it.sets; }).length;
         done += d;
         var r = cardRefs[it.ex.id];
@@ -485,7 +591,10 @@ nav.tabs button[aria-selected="true"] { color: var(--accent); background: var(--
     var arr = (s.done[ex.id] || []).slice(), at = arr.indexOf(i);
     if (at >= 0) arr.splice(at, 1); else arr.push(i);
     s.done[ex.id] = arr;
-    if (at < 0) s.end = Date.now();
+    if (at < 0) {
+      if (!s.end) s.start = startedAt[sid] || Date.now();
+      s.end = Date.now();
+    }
     btn.setAttribute('aria-pressed', at < 0 ? 'true' : 'false');
     updateProgress();
     saveSession(sid);
@@ -666,7 +775,7 @@ nav.tabs button[aria-selected="true"] { color: var(--accent); background: var(--
       paint();
     }
     function reset() { pause(); st.phase = 'work'; st.round = 0; st.rem = secs() * 1000; paint(); }
-    var api = { pause: pause };
+    var api = { pause: pause, el: el };
     go.addEventListener('click', function () { if (st.running) pause(); else start(); });
     var btns = h('div', { class: 't-btns' });
     if (!hiit && cfg.adj) {
@@ -686,15 +795,54 @@ nav.tabs button[aria-selected="true"] { color: var(--accent); background: var(--
     return { el: el };
   }
 
+  // ---------- Cambiar un ejercicio ----------
+  function fillSwap(box, it) {
+    box.textContent = '';
+    var always = h('input', { type: 'checkbox', id: 'always-' + it.slot });
+    box.append(h('label', { class: 'always', for: 'always-' + it.slot }, always, 'Usarlo siempre, no solo hoy'));
+    box.append(h('p', {}, 'Elegí por cuál cambiarlo:'));
+    [it.slot].concat(ALTS[it.slot]).forEach(function (id) {
+      if (id === it.ex.id) return;
+      var e = EX[id];
+      box.append(h('button', { type: 'button', class: 'opt', onclick: function () { swapTo(it, id, always.checked); } },
+        h('b', {}, e.name), h('small', {}, id === it.slot ? 'Volver al original' : TAG[id][0] + (e.w == null && !e.own ? ' · sin peso' : /En 0/.test(e.wnote || '') ? ' · con o sin peso' : e.wnote ? ' · ' + e.wnote.toLowerCase() : ''))));
+    });
+  }
+  function swapTo(it, id, always) {
+    var sid = ensureSession(), s = state.sessions[sid], old = cardRefs[it.ex.id];
+    if (active && old.card.contains(active.el)) stopActive();
+    [it.slot].concat(ALTS[it.slot]).forEach(function (v) { if (s.done[v]) s.done[v] = s.done[v].map(function (_, i) { return i; }); });
+    s.swap = s.swap || {};
+    s.swap[it.slot] = id;
+    if (id === it.slot) delete state.swaps[it.slot]; else if (always) state.swaps[it.slot] = id;
+    var fresh = null;
+    planNow().forEach(function (sec) { sec.items.forEach(function (x) { if (x.slot === it.slot) fresh = x; }); });
+    if (EX[id].w != null) s.weights[id] = weightOf(EX[id]);
+    delete cardRefs[it.ex.id];
+    var c = card(fresh);
+    old.card.replaceWith(c);
+    updateProgress();
+    c.querySelector('.ex-name').focus({ preventScroll: true });
+    saveSession(sid); saveWeights();
+  }
+
   function card(it) {
     var ex = it.ex, d = doneOf(ex.id), tg = TAG[ex.id];
     var desc = h('p', { class: 'desc', hidden: true }, ex.desc);
     var nameBtn = h('button', { class: 'ex-name', type: 'button', 'aria-expanded': 'false',
       onclick: function () { var open = desc.hidden; desc.hidden = !open; nameBtn.setAttribute('aria-expanded', String(open)); } },
-      h('b', {}, ex.name), h('span', {}, (ex.id === 'warm' || ex.id === 'hiit') ? it.reps : it.sets + ' × ' + it.reps));
+      h('b', {}, ex.name), h('span', {}, ex.noRest ? it.reps : it.sets + ' × ' + it.reps));
+    var swapBox = h('div', { class: 'swap', hidden: true });
+    var swapBtn = h('button', { class: 'swapb', type: 'button', 'aria-expanded': 'false', 'aria-label': 'Cambiar ' + ex.name,
+      onclick: function () {
+        if (swapBox.hidden) fillSwap(swapBox, it);
+        swapBox.hidden = !swapBox.hidden;
+        swapBtn.setAttribute('aria-expanded', String(!swapBox.hidden));
+        swapBtn.textContent = swapBox.hidden ? 'Cambiar' : 'Cerrar';
+      } }, 'Cambiar');
     var c = h('article', { class: 'ex' },
-      h('div', { class: 'ex-head' }, h('span', { class: 'tag g-' + tg[1] }, tg[0]), h('span', { class: 'check', 'aria-hidden': 'true' }, '✓')),
-      nameBtn, desc);
+      h('div', { class: 'ex-head' }, h('span', { class: 'tag g-' + tg[1] }, tg[0]), h('span', { class: 'ex-side' }, ALTS[it.slot] ? swapBtn : null, h('span', { class: 'check', 'aria-hidden': 'true' }, '✓'))),
+      nameBtn, ex.id !== it.slot ? h('p', { class: 'instead' }, 'En lugar de ' + EX[it.slot].name + (state.swaps[it.slot] === ex.id ? ', siempre' : ', solo hoy')) : null, desc, swapBox);
     if (ex.w != null) {
       var input = h('input', { type: 'text', inputmode: 'decimal', value: fmtNum(weightOf(ex)), 'aria-label': 'Peso de ' + ex.name + ' en kilos',
         onchange: function () {
@@ -732,7 +880,7 @@ nav.tabs button[aria-selected="true"] { color: var(--accent); background: var(--
     $('date').textContent = new Date().toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' });
     host.textContent = '';
     cardRefs = {};
-    plan(state.day, state.mode).forEach(function (sec) {
+    planNow().forEach(function (sec) {
       var s = h('section', { class: 'sec' }, h('h2', {}, sec.title));
       sec.items.forEach(function (it) { s.append(card(it)); });
       host.append(s);
@@ -797,10 +945,14 @@ nav.tabs button[aria-selected="true"] { color: var(--accent); background: var(--
     any.forEach(function (s) {
       var p = s.date.split('-'), dt = new Date(+p[0], +p[1] - 1, +p[2]);
       var total = 0, done = 0, rows = [];
-      plan(s.day, s.mode || 60).forEach(function (sec) {
+      plan(s.day, s.mode || 60, s).forEach(function (sec) {
         sec.items.forEach(function (it) {
           var n = ((s.done || {})[it.ex.id] || []).filter(function (i) { return i < it.sets; }).length;
-          total += it.sets; done += n;
+          total += it.sets + it.used; done += n + it.used;
+          it.prev.forEach(function (v) {
+            var w = s.weights && s.weights[v.ex.id];
+            rows.push(h('li', {}, h('span', {}, v.ex.name), h('span', {}, (v.ex.w != null && w != null ? (w === 0 ? 'corporal' : fmtNum(w) + ' kg') + ' · ' : '') + v.n + (v.n === 1 ? ' serie' : ' series'))));
+          });
           if (n && sec.title !== 'Entrada en calor') {
             var wt = s.weights && s.weights[it.ex.id];
             var right = (it.ex.w != null && wt != null ? (wt === 0 ? 'corporal' : fmtNum(wt) + ' kg') + ' · ' : '') + n + '/' + it.sets;
@@ -847,7 +999,7 @@ nav.tabs button[aria-selected="true"] { color: var(--accent); background: var(--
 
   // ---------- Copia de seguridad ----------
   $('bkCopy').addEventListener('click', function () {
-    var txt = JSON.stringify({ weights: state.weights, tsecs: state.tsecs, sessions: state.sessions });
+    var txt = JSON.stringify({ weights: state.weights, tsecs: state.tsecs, swaps: state.swaps, sessions: state.sessions });
     var manual = function () { $('bkForm').hidden = false; $('bkText').value = txt; $('bkText').select(); $('bkMsg').textContent = 'Copiá el texto del recuadro y pegalo en Notas.'; };
     try { navigator.clipboard.writeText(txt).then(function () { $('bkMsg').textContent = 'Copiado. Pegalo en Notas.'; }, manual); } catch (e) { manual(); }
   });
@@ -864,6 +1016,7 @@ nav.tabs button[aria-selected="true"] { color: var(--accent); background: var(--
     [['weights', m.weights], ['tsecs', m.tsecs]].forEach(function (p) {
       Object.keys(p[1] || {}).forEach(function (k) { if (typeof p[1][k] === 'number' && state[p[0]][k] == null) state[p[0]][k] = p[1][k]; });
     });
+    Object.keys(m.swaps || {}).forEach(function (k) { if ((ALTS[k] || []).indexOf(m.swaps[k]) >= 0 && !state.swaps[k]) state.swaps[k] = m.swaps[k]; });
     mirror(); renderPlan(); renderHist();
     $('bkForm').hidden = true; $('bkText').value = '';
     $('bkMsg').textContent = n === 1 ? 'Recuperé 1 entrenamiento.' : 'Recuperé ' + n + ' entrenamientos.';
@@ -883,6 +1036,7 @@ nav.tabs button[aria-selected="true"] { color: var(--accent); background: var(--
       var s = state.sessions[k];
       if (!s || !s.date) return;
       if (s.date === td) todays.push(s);
+      if (!Object.keys(s.done || {}).some(function (d) { return s.done[d].length; })) return;
       if (!last || s.date > last.date || (s.date === last.date && (s.ts || 0) > (last.ts || 0))) last = s;
     });
     if (todays.length) {
@@ -900,23 +1054,23 @@ nav.tabs button[aria-selected="true"] { color: var(--accent); background: var(--
     $('plan').classList.remove('loading');
   }
   function applySnap(snap) {
-    var sessions = {}, weights = null, tsecs = null;
+    var sessions = {}, weights = null, tsecs = null, swaps = null;
     snap.docs.forEach(function (d) {
       var x = d.data();
       if (!x) return;
-      if (d.id === 'weights') { weights = x.w || {}; tsecs = x.t || {}; }
+      if (d.id === 'weights') { weights = x.w || {}; tsecs = x.t || {}; swaps = x.s || {}; }
       else if (d.id.indexOf('s-') === 0) sessions[d.id] = x;
     });
     if (!state.ready) {
       if (snap.metadata.fromCache) return;
       clearTimeout(loadTimer);
       state.sessions = sessions;
-      state.weights = weights || {}; state.tsecs = tsecs || {};
+      state.weights = weights || {}; state.tsecs = tsecs || {}; state.swaps = swaps || {};
       if (!snap.metadata.fromCache && !snap.size) setStatus('');
       start();
     } else {
       Object.keys(sessions).forEach(function (k) { if (!timers[k]) state.sessions[k] = sessions[k]; });
-      if (weights && !timers.weights) { state.weights = weights; state.tsecs = tsecs || {}; }
+      if (weights && !timers.weights) { state.weights = weights; state.tsecs = tsecs || {}; state.swaps = swaps || {}; }
       mirror();
       if (!$('view-hist').hidden) renderHist();
     }
@@ -924,7 +1078,7 @@ nav.tabs button[aria-selected="true"] { color: var(--accent); background: var(--
   var loadTimer;
   function fallbackStart() {
     var m = readMirror();
-    if (m) { state.sessions = m.sessions || {}; state.weights = m.weights || {}; state.tsecs = m.tsecs || {}; }
+    if (m) { state.sessions = m.sessions || {}; state.weights = m.weights || {}; state.tsecs = m.tsecs || {}; state.swaps = m.swaps || {}; }
     setStatus('Sin conexión. Se guarda en este celu.');
     start();
   }
@@ -945,7 +1099,7 @@ nav.tabs button[aria-selected="true"] { color: var(--accent); background: var(--
     try { uid = user ? await user.id() : null; } catch (e) {}
     if (!db || !uid) {
       var m = readMirror();
-      if (m) { state.sessions = m.sessions || {}; state.weights = m.weights || {}; state.tsecs = m.tsecs || {}; }
+      if (m) { state.sessions = m.sessions || {}; state.weights = m.weights || {}; state.tsecs = m.tsecs || {}; state.swaps = m.swaps || {}; }
       start();
       return;
     }
