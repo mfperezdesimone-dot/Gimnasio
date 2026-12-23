@@ -374,7 +374,8 @@ nav.tabs button[aria-selected="true"] { color: var(--accent); background: var(--
   };
 
   // ---------- Alternativas para cambiar un ejercicio ----------
-  var ALTS = {"sq": ["extq", "sqsumo", "sqbox"], "ht": ["bridge", "bridge1", "pullt"], "rdl": ["curlf", "hyper", "curlball"], "pr": ["sqh", "wall"], "ab": ["abband", "abside", "abcable"], "press": ["pressm", "lat", "push"], "row": ["rowm", "pulld", "rowband"], "curl": ["hammer", "curlc", "curlb"], "tri": ["tridb", "tribk", "dips"], "sqh": ["sq", "sqsumo", "extq"], "plank": ["plankk", "deadbug"], "plankt": ["sidep", "birdd", "pallof"], "legs": ["revc", "kneeb", "heels"], "bike": ["crunch", "russ", "crunchc"], "hiit": ["incl"]};
+  var ALTS = {"sq": ["sqbar", "extq", "sqsumo", "sqbox"], "ht": ["bridge", "bridge1", "pullt"], "rdl": ["curlf", "hyper", "curlball"], "pr": ["sqh", "wall"], "ab": ["abband", "abside", "abcable"], "press": ["pressm", "lat", "push"], "row": ["rowm", "pulld", "rowband"], "curl": ["hammer", "curlc", "curlb"], "tri": ["tridb", "tribk", "dips"], "sqh": ["sq", "sqsumo", "extq"], "plank": ["plankk", "deadbug"], "plankt": ["sidep", "birdd", "pallof"], "legs": ["revc", "kneeb", "heels"], "bike": ["crunch", "russ", "crunchc"], "hiit": ["incl"]};
+  EX.sqbar = {"id": "sqbar", "name": "Sentadilla con barra", "sets": 3, "reps": "10–12", "desc": "Hacela en un rack, con los topes de seguridad apenas por debajo de donde bajás. Barra apoyada en la parte alta de la espalda, no en el cuello. Pies al ancho de hombros, abdomen firme, bajá con la espalda recta hasta que los muslos queden paralelos al piso y subí empujando con todo el pie.", "w": 20, "step": 2.5, "wnote": "Total, con la barra incluida"};
   EX.extq = {"id": "extq", "name": "Extensión de cuádriceps", "sets": 3, "reps": "12–15", "desc": "Sentada en la máquina, con el rodillo apoyado arriba del empeine. Estirá las piernas, pausa de 1 segundo arriba y bajá lento, sin dejar caer el peso.", "w": 15, "step": 2.5, "wnote": "Peso en la máquina"};
   EX.sqsumo = {"id": "sqsumo", "name": "Sentadilla sumo", "sets": 3, "reps": "12–15", "desc": "Pies bien abiertos y puntas hacia afuera, con la mancuerna colgando entre las piernas. Bajá derecha con las rodillas en la dirección de los pies y subí apretando los glúteos.", "w": 8, "step": 1, "wnote": "Una mancuerna o kettlebell"};
   EX.sqbox = {"id": "sqbox", "name": "Sentadilla a un banco", "sets": 3, "reps": "12–15", "desc": "Parada delante de un banco, bajá despacio hasta rozarlo con la cola y subí sin sentarte del todo. Podés sumar una mancuerna al pecho.", "w": 4, "step": 1, "wnote": "Al pecho. En 0 es peso corporal"};
@@ -452,6 +453,7 @@ nav.tabs button[aria-selected="true"] { color: var(--accent); background: var(--
     pr: ['Piernas', 'lower'], ab: ['Glúteos', 'lower'], sqh: ['Piernas', 'lower'], press: ['Hombros', 'upper'], row: ['Espalda', 'upper'],
     curl: ['Bíceps', 'upper'], tri: ['Tríceps', 'upper'], plank: ['Core', 'core'], plankt: ['Core', 'core'], legs: ['Core', 'core'],
     bike: ['Core', 'core'], hiit: ['Resistencia', 'cardio'] };
+  TAG.sqbar = ["Piernas", "lower"];
   TAG.extq = ["Piernas", "lower"];
   TAG.sqsumo = ["Piernas y glúteos", "lower"];
   TAG.sqbox = ["Piernas", "lower"];
