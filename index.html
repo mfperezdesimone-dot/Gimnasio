@@ -366,7 +366,7 @@ nav.tabs button[aria-selected="true"] { color: var(--accent); background: var(--
   };
   var DAYS = {
     A: { name: 'Piernas y glúteos', sections: [
-      ['Entrada en calor', ['warm']], ['Fuerza', ['sq', 'ht', 'rdl', 'pr', 'ab']],
+      ['Entrada en calor', ['warm']], ['Fuerza', ['sqbar', 'ht', 'rdl', 'pr', 'ab']],
       ['Core', ['plank', 'plankt', 'legs', 'bike']], ['Resistencia', ['hiit']] ] },
     B: { name: 'Brazos, core y resistencia', sections: [
       ['Entrada en calor', ['warm']], ['Fuerza', ['press', 'row', 'curl', 'tri', 'sqh']],
@@ -374,8 +374,8 @@ nav.tabs button[aria-selected="true"] { color: var(--accent); background: var(--
   };
 
   // ---------- Alternativas para cambiar un ejercicio ----------
-  var ALTS = {"sq": ["sqbar", "extq", "sqsumo", "sqbox"], "ht": ["bridge", "bridge1", "pullt"], "rdl": ["curlf", "hyper", "curlball"], "pr": ["sqh", "wall"], "ab": ["abband", "abside", "abcable"], "press": ["pressm", "lat", "push"], "row": ["rowm", "pulld", "rowband"], "curl": ["hammer", "curlc", "curlb"], "tri": ["tridb", "tribk", "dips"], "sqh": ["sq", "sqsumo", "extq"], "plank": ["plankk", "deadbug"], "plankt": ["sidep", "birdd", "pallof"], "legs": ["revc", "kneeb", "heels"], "bike": ["crunch", "russ", "crunchc"], "hiit": ["incl"]};
-  EX.sqbar = {"id": "sqbar", "name": "Sentadilla con barra", "sets": 3, "reps": "10–12", "desc": "Hacela en un rack, con los topes de seguridad apenas por debajo de donde bajás. Barra apoyada en la parte alta de la espalda, no en el cuello. Pies al ancho de hombros, abdomen firme, bajá con la espalda recta hasta que los muslos queden paralelos al piso y subí empujando con todo el pie.", "w": 20, "step": 2.5, "wnote": "Total, con la barra incluida"};
+  var ALTS = {"sqbar": ["extq", "sqsumo", "sqbox"], "ht": ["bridge", "bridge1", "pullt"], "rdl": ["curlf", "hyper", "curlball"], "pr": ["sqh", "wall"], "ab": ["abband", "abside", "abcable"], "press": ["pressm", "lat", "push"], "row": ["rowm", "pulld", "rowband"], "curl": ["hammer", "curlc", "curlb"], "tri": ["tridb", "tribk", "dips"], "sqh": ["sqbar", "sqsumo", "extq"], "plank": ["plankk", "deadbug"], "plankt": ["sidep", "birdd", "pallof"], "legs": ["revc", "kneeb", "heels"], "bike": ["crunch", "russ", "crunchc"], "hiit": ["incl"]};
+  EX.sqbar = {"id": "sqbar", "in40": true, "name": "Sentadilla con barra", "sets": 3, "reps": "10–12", "desc": "Hacela en un rack, con los topes de seguridad apenas por debajo de donde bajás. Barra apoyada en la parte alta de la espalda, no en el cuello. Pies al ancho de hombros, abdomen firme, bajá con la espalda recta hasta que los muslos queden paralelos al piso y subí empujando con todo el pie.", "w": 20, "step": 2.5, "wnote": "Total, con la barra incluida"};
   EX.extq = {"id": "extq", "name": "Extensión de cuádriceps", "sets": 3, "reps": "12–15", "desc": "Sentada en la máquina, con el rodillo apoyado arriba del empeine. Estirá las piernas, pausa de 1 segundo arriba y bajá lento, sin dejar caer el peso.", "w": 15, "step": 2.5, "wnote": "Peso en la máquina"};
   EX.sqsumo = {"id": "sqsumo", "name": "Sentadilla sumo", "sets": 3, "reps": "12–15", "desc": "Pies bien abiertos y puntas hacia afuera, con la mancuerna colgando entre las piernas. Bajá derecha con las rodillas en la dirección de los pies y subí apretando los glúteos.", "w": 8, "step": 1, "wnote": "Una mancuerna o kettlebell"};
   EX.sqbox = {"id": "sqbox", "name": "Sentadilla a un banco", "sets": 3, "reps": "12–15", "desc": "Parada delante de un banco, bajá despacio hasta rozarlo con la cola y subí sin sentarte del todo. Podés sumar una mancuerna al pecho.", "w": 4, "step": 1, "wnote": "Al pecho. En 0 es peso corporal"};
@@ -415,9 +415,11 @@ nav.tabs button[aria-selected="true"] { color: var(--accent); background: var(--
   EX.incl = {"id": "incl", "name": "Caminata con inclinación", "sets": 1, "reps": "10 min", "desc": "En la cinta, inclinación de 6 a 10 % y paso rápido, sin correr. Te tiene que costar hablar de corrido. Si no te agarrás de la baranda, trabaja más.", "own": true, "noRest": true, "reps40": "6 min", "timer": {"kind": "count", "secs": 600, "secs40": 360, "adj": 60}};
 
   // Cambios que valen: los guardados en ese entrenamiento y, si es el de hoy, también los fijos
+  var OLD = { sqbar: 'sq' };   // la goblet salió de la rutina, pero sigue en los entrenamientos viejos
   function pickedId(slot, sess, live) {
-    var id = sess && sess.swap && sess.swap[slot];
-    if (!id && live) id = state.swaps[slot];
+    var o = OLD[slot], id = sess && sess.swap && (sess.swap[slot] || sess.swap[o]);
+    if (!id && live) id = state.swaps[slot] || state.swaps[o];
+    if (!id && !live && o && sess && sess.done && (sess.done[o] || []).length && !(sess.done[slot] || []).length) return o;
     return id && (ALTS[slot] || []).indexOf(id) >= 0 ? id : slot;
   }
   function plan(day, mode, sess, live) {
@@ -429,7 +431,7 @@ nav.tabs button[aria-selected="true"] { color: var(--accent); background: var(--
         if (mode === 40 && !base.in40) return;
         var src = e.own ? e : base, sets = (mode === 40 && src.sets40) || src.sets, prev = [], used = 0;
         // series ya hechas con otro ejercicio antes de cambiarlo
-        if (sess && sess.done) [slot].concat(ALTS[slot] || []).forEach(function (v) {
+        if (sess && sess.done) [slot].concat(ALTS[slot] || [], OLD[slot] || []).forEach(function (v) {
           var n = v === id ? 0 : (sess.done[v] || []).length;
           if (n) { prev.push({ ex: EX[v], n: n }); used += n; }
         });
@@ -816,7 +818,7 @@ nav.tabs button[aria-selected="true"] { color: var(--accent); background: var(--
     [it.slot].concat(ALTS[it.slot]).forEach(function (v) { if (s.done[v]) s.done[v] = s.done[v].map(function (_, i) { return i; }); });
     s.swap = s.swap || {};
     s.swap[it.slot] = id;
-    if (id === it.slot) delete state.swaps[it.slot]; else if (always) state.swaps[it.slot] = id;
+    if (id === it.slot) { delete state.swaps[it.slot]; delete state.swaps[OLD[it.slot]]; } else if (always) state.swaps[it.slot] = id;
     var fresh = null;
     planNow().forEach(function (sec) { sec.items.forEach(function (x) { if (x.slot === it.slot) fresh = x; }); });
     if (EX[id].w != null) s.weights[id] = weightOf(EX[id]);
@@ -844,7 +846,7 @@ nav.tabs button[aria-selected="true"] { color: var(--accent); background: var(--
       } }, 'Cambiar');
     var c = h('article', { class: 'ex' },
       h('div', { class: 'ex-head' }, h('span', { class: 'tag g-' + tg[1] }, tg[0]), h('span', { class: 'ex-side' }, ALTS[it.slot] ? swapBtn : null, h('span', { class: 'check', 'aria-hidden': 'true' }, '✓'))),
-      nameBtn, ex.id !== it.slot ? h('p', { class: 'instead' }, 'En lugar de ' + EX[it.slot].name + (state.swaps[it.slot] === ex.id ? ', siempre' : ', solo hoy')) : null, desc, swapBox);
+      nameBtn, ex.id !== it.slot ? h('p', { class: 'instead' }, 'En lugar de ' + EX[it.slot].name + ((state.swaps[it.slot] || state.swaps[OLD[it.slot]]) === ex.id ? ', siempre' : ', solo hoy')) : null, desc, swapBox);
     if (ex.w != null) {
       var input = h('input', { type: 'text', inputmode: 'decimal', value: fmtNum(weightOf(ex)), 'aria-label': 'Peso de ' + ex.name + ' en kilos',
         onchange: function () {
