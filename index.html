@@ -292,6 +292,7 @@ nav.tabs button[aria-selected="true"] svg { background: var(--accent-soft); }
         <div><b id="fitMin"></b><small id="fitCal"></small></div>
         <div><button type="button" id="fitLess" aria-label="5 minutos menos">−5</button><button type="button" id="fitMore" aria-label="5 minutos más">+5</button></div>
       </div>
+      <p id="fitWhy"></p>
       <a class="fit-go" id="fitGo" href="#">Mandar a Fitness</a>
       <p id="fitMsg" role="status"></p>
       <details>
@@ -758,10 +759,25 @@ nav.tabs button[aria-selected="true"] svg { background: var(--accent-soft); }
   // ---------- Duración, calorías y Fitness ----------
   var startedAt = {};
   var CAN_FIT = /github\.io$|^localhost$/.test(location.hostname);
-  function minsOf(s) {
-    if (s.min > 0) return +s.min;
-    return s.start && s.end ? Math.min(180, Math.max(1, Math.round((s.end - s.start) / 60000))) : 0;
+  // Cuánto lleva lo que hiciste: cada serie con su descanso, más un minuto por ejercicio para acomodarte
+  function estOf(s) {
+    var sec = 0, rest = state.tsecs.rest || 60;
+    Object.keys(s.done || {}).forEach(function (k) {
+      var n = s.done[k].length, e = EX[k];
+      if (!n || !e) return;
+      if (e.timer && e.timer.kind === 'hiit') { sec += n * (e.timer.work + e.timer.rest); return; }
+      var t = e.timer ? state.tsecs[k] || (s.mode === 40 && e.timer.secs40) || e.timer.secs : /por (pierna|lado|brazo)/.test(e.reps) ? 75 : 45;
+      sec += e.noRest ? n * t : n * (t + (TAG[k][1] === 'core' ? Math.min(rest, 30) : rest)) + 60;
+    });
+    return Math.round(sec / 60);
   }
+  // Vale el tiempo medido, salvo que no cierre con lo que hiciste (por ejemplo, si cargaste todo junto)
+  function timeOf(s) {
+    if (s.man && s.min > 0) return { m: +s.min, est: false };
+    var m = s.min > 0 ? +s.min : s.start && s.end ? Math.min(180, Math.max(1, Math.round((s.end - s.start) / 60000))) : 0, e = estOf(s);
+    return e >= 5 && (m < e * 0.6 || (m > 90 && m > e * 2.5)) ? { m: e, est: true } : { m: m, est: false };
+  }
+  function minsOf(s) { return timeOf(s).m; }
   // Calorías por minuto según el peso corporal. Sin ese dato queda el valor con el que se armó el primer atajo
   function kcalMin() { return state.tsecs.body > 0 ? Math.round(state.tsecs.body * 0.6) / 10 : 3.2; }
   function kcalOf(m) { return Math.round(m * kcalMin()); }
@@ -774,6 +790,7 @@ nav.tabs button[aria-selected="true"] svg { background: var(--accent-soft); }
     $('fitK').textContent = fmtNum(kcalMin());
     $('fitMin').textContent = m + ' min';
     $('fitCal').textContent = 'unas ' + kcalOf(m) + ' kcal';
+    $('fitWhy').textContent = timeOf(s).est ? 'Calculado por las series que hiciste. Si duró otra cosa, corregilo con −5 y +5.' : '';
     $('fitGo').href = 'shortcuts://run-shortcut?name=' + encodeURIComponent('Registrar entrenamiento') + '&input=text&text=' + m;
     $('fitGo').textContent = s.sent ? 'Mandar de nuevo' : 'Mandar a Fitness';
     $('fitMsg').textContent = s.sent ? 'Ya lo mandaste hoy. Si lo mandás de nuevo, queda dos veces en Fitness.' : '';
@@ -783,6 +800,7 @@ nav.tabs button[aria-selected="true"] svg { background: var(--accent-soft); }
     if (!s) return;
     var m = minsOf(s) || 1;
     s.min = Math.min(180, Math.max(5, d > 0 ? Math.floor(m / 5) * 5 + 5 : Math.ceil(m / 5) * 5 - 5));
+    s.man = true;
     renderFit(); saveSession(sid);
   }
 
@@ -1340,7 +1358,7 @@ nav.tabs button[aria-selected="true"] svg { background: var(--accent-soft); }
   $('fitGo').addEventListener('click', function () {
     var sid = sidOf(state.day), s = state.sessions[sid];
     if (!s) return;
-    s.min = minsOf(s) || 1; s.sent = Date.now(); saveSession(sid);
+    s.sent = Date.now(); saveSession(sid);
     setTimeout(renderFit, 800);
   });
 
